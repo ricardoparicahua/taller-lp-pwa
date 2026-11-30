@@ -267,8 +267,8 @@ create policy "cotizaciones escritura" on public.quotes
   using (owner_user_id = auth.uid() or public.es_admin())
   with check (owner_user_id = auth.uid() or public.es_admin());
 
--- Pedidos: cualquiera del equipo puede ver/crear; solo el comprador aceptado
--- (o el administrador) puede modificar la gestión del pedido.
+-- Pedidos: cualquiera del equipo puede ver/crear; SOLO el comprador aceptado
+-- puede modificar la gestión del pedido, incluso si es administrador.
 drop policy if exists "pedidos lectura" on public.purchase_orders;
 create policy "pedidos lectura" on public.purchase_orders for select to authenticated using (true);
 drop policy if exists "pedidos crear" on public.purchase_orders;
@@ -277,8 +277,8 @@ create policy "pedidos crear" on public.purchase_orders
 drop policy if exists "pedidos editable comprador" on public.purchase_orders;
 create policy "pedidos editable comprador" on public.purchase_orders
   for update to authenticated
-  using (buyer_id = auth.uid() or public.es_admin())
-  with check (buyer_id = auth.uid() or public.es_admin());
+  using (buyer_id = auth.uid())
+  with check (buyer_id = auth.uid());
 
 drop policy if exists "items lectura" on public.purchase_order_items;
 create policy "items lectura" on public.purchase_order_items for select to authenticated using (true);
@@ -289,13 +289,11 @@ drop policy if exists "items editable comprador o solicitante" on public.purchas
 create policy "items editable comprador o solicitante" on public.purchase_order_items
   for update to authenticated
   using (
-    public.es_admin()
-    or exists (select 1 from public.purchase_orders o where o.id = order_id and o.buyer_id = auth.uid())
+    exists (select 1 from public.purchase_orders o where o.id = order_id and o.buyer_id = auth.uid())
     or (solicitado_por = auth.uid() and entregado = true)
   )
   with check (
-    public.es_admin()
-    or exists (select 1 from public.purchase_orders o where o.id = order_id and o.buyer_id = auth.uid())
+    exists (select 1 from public.purchase_orders o where o.id = order_id and o.buyer_id = auth.uid())
     or (solicitado_por = auth.uid() and entregado = true)
   );
 
