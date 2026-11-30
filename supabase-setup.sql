@@ -5,28 +5,18 @@
 -- TODO el estado offline-first (cotizaciones, caja, herramientas, etc.)
 -- entre celular, tablet y PC. Las tablas normalizadas sirven además como
 -- espejo consultable y para aplicar permisos por comprador.
+--
+-- ORDEN IMPORTANTE (corrige error 42P01):
+-- 1) Tablas  2) Funciones y trigger  3) RLS  4) Realtime  5) Storage.
+-- El script es idempotente: puede ejecutarse completo las veces que haga falta.
 -- =====================================================================
 
 create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------
--- 0. Utilidad para comprobar rol sin recursar RLS
+-- 1. TABLAS (se crean primero; aún no hay funciones ni políticas que las consulten)
 -- ---------------------------------------------------------------------
-create or replace function public.es_admin()
-returns boolean
-language sql
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and rol = 'admin' and activo = true
-  );
-$$;
 
--- ---------------------------------------------------------------------
--- 1. Perfiles (cuentas reales de Supabase Auth)
--- ---------------------------------------------------------------------
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   nombre text not null default '',
@@ -38,39 +28,6 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  total int;
-begin
-  select count(*) into total from public.profiles;
-  insert into public.profiles (id, email, nombre, rol, etiqueta_color, tema_preferido, activo)
-  values (
-    new.id,
-    coalesce(new.email, ''),
-    coalesce(nullif(new.raw_user_meta_data->>'nombre', ''), split_part(coalesce(new.email, ''), '@', 1)),
-    case when total = 0 then 'admin' else 'operario' end,
-    coalesce(nullif(new.raw_user_meta_data->>'etiqueta_color', ''), '#0ea5e9'),
-    'light',
-    true
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
-
--- ---------------------------------------------------------------------
--- 2. Catálogo, recetas y cotizaciones
--- ---------------------------------------------------------------------
 create table if not exists public.materials (
   id text primary key,
   owner_user_id uuid references public.profiles(id) on delete set null,
@@ -112,9 +69,6 @@ create table if not exists public.quotes (
   notas text
 );
 
--- ---------------------------------------------------------------------
--- 3. Pedidos de compra e ítems (bloqueo por comprador)
--- ---------------------------------------------------------------------
 create table if not exists public.purchase_orders (
   id text primary key,
   solicitante_id uuid references public.profiles(id) on delete set null,
@@ -159,12 +113,6 @@ create table if not exists public.purchase_order_items (
   created_at timestamptz not null default now()
 );
 
-create index if not exists idx_items_order on public.purchase_order_items(order_id);
-create index if not exists idx_pedidos_buyer on public.purchase_orders(buyer_id);
-
--- ---------------------------------------------------------------------
--- 4. Inventario personal, ventas, avisos y snapshot
--- ---------------------------------------------------------------------
 create table if not exists public.inventory (
   id text primary key,
   owner_user_id uuid references public.profiles(id) on delete cascade,
@@ -213,11 +161,67 @@ create table if not exists public.sync_state (
   updated_by uuid references auth.users(id) on delete set null
 );
 
+create index if not exists idx_items_order on public.purchase_order_items(order_id);
+create index if not exists idx_pedidos_buyer on public.purchase_orders(buyer_id);
 create index if not exists idx_inventory_owner on public.inventory(owner_user_id);
 create index if not exists idx_sales_owner on public.sales(owner_user_id);
 
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 2. FUNCIONES Y TRIGGER (ahora public.profiles ya existe)
+-- ---------------------------------------------------------------------
+
+create or replace function public.es_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and rol = 'admin' and activo = true
+  );
+$$;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  total int;
+  correo text;
+begin
+  select count(*) into total from public.profiles;
+  correo := coalesce(nullif(new.email, ''), 'usuario-' || new.id::text || '@taller.local');
+
+  insert into public.profiles (id, email, nombre, rol, etiqueta_color, tema_preferido, activo)
+  values (
+    new.id,
+    correo,
+    coalesce(nullif(new.raw_user_meta_data->>'nombre', ''), split_part(correo, '@', 1)),
+    case when total = 0 then 'admin' else 'operario' end,
+    coalesce(nullif(new.raw_user_meta_data->>'etiqueta_color', ''), '#0ea5e9'),
+    'light',
+    true
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
 -- =====================================================================
--- RLS: TODAS las tablas están protegidas. Solo cuentas autenticadas.
+-- 3. RLS: TODAS las tablas están protegidas. Solo cuentas autenticadas.
 -- =====================================================================
 alter table public.profiles enable row level security;
 alter table public.materials enable row level security;
@@ -338,7 +342,7 @@ create policy "sync actualizar" on public.sync_state
   for update to authenticated using (true) with check (auth.uid() is not null);
 
 -- =====================================================================
--- Realtime: la app escucha sync_state, purchase_order_items e inventory.
+-- 4. Realtime: la app escucha sync_state, purchase_order_items e inventory.
 -- =====================================================================
 do $$
 begin
@@ -355,7 +359,7 @@ end
 $$;
 
 -- =====================================================================
--- Storage: bucket público para boletas / recibos de compra.
+-- 5. Storage: bucket público para boletas / recibos de compra.
 -- =====================================================================
 insert into storage.buckets (id, name, public)
 values ('recibos', 'recibos', true)
@@ -385,5 +389,7 @@ create policy "recibos borrar" on storage.objects
 --    perfil igualmente; el operario confirma su correo antes de entrar.
 -- 3) Las fotos se guardan en Storage -> recibos y su URL pública viaja en
 --    purchase_order_items.boleta_url. Sin internet se conserva el data URL
---    en el dispositivo y se sube al reconnectar.
+--    en el dispositivo y se sube al reconectar.
+-- 4) Si vuelves a ejecutar este script, no duplica tablas, políticas,
+--    trigger, buckets ni suscripciones Realtime.
 -- =====================================================================
