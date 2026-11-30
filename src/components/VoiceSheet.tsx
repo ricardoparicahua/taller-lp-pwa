@@ -155,7 +155,7 @@ function aplicarComando(draft: VoiceDraft, textoOriginal: string, ctx: Ctx) {
     const ordenId = uid('po');
     update((draftDb) => {
       draftDb.purchase_orders.unshift({
-        id: ordenId, solicitante_id: autor, comprador_id: autor,
+        id: ordenId, solicitante_id: autor, comprador_id: autor, requesterId: autor,
         fecha_programada_compra: daysFromNow(1, 9), estado: 'pendiente',
         origen_voz_texto: textoOriginal, items, incidentes: [], boletas: [],
         created_at: nowISO(), updated_at: nowISO(),

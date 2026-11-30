@@ -263,7 +263,7 @@ function Asistente() {
       }
       if (faltantes.length > 0) {
         draft.purchase_orders.unshift({
-          id: uid('po'), solicitante_id: ownerId, comprador_id: usuario?.id ?? 'u_admin',
+          id: uid('po'), solicitante_id: ownerId, comprador_id: usuario?.id ?? 'u_admin', requesterId: ownerId,
           fecha_programada_compra: nowISO(), estado: 'pendiente', items: faltantes,
           incidentes: [], boletas: [], created_at: nowISO(), updated_at: nowISO(),
           notas: `Generado desde cotización rápida: ${receta.nombre_modelo}${detalleCuartones ? ` · Instrucciones de corte: ${detalleCuartones}` : ''}`,

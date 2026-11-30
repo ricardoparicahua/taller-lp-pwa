@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Bell, Calculator, CheckCircle2, ChevronDown, CircleAlert, Home, LogOut, Mic,
-  Moon, PackagePlus, RotateCcw, Settings, ShoppingCart, Sun, Users, Wrench, X,
+  Bell, Calculator, CheckCircle2, ChevronDown, CircleAlert, Cloud, CloudOff, Home, LogOut, Mic,
+  Moon, PackagePlus, RefreshCw, RotateCcw, Settings, ShoppingCart, Sun, Users, Wrench, X,
 } from 'lucide-react';
 import { useApp, type Page } from '../store/AppContext';
 import { Badge, Button } from './UI';
@@ -17,8 +17,14 @@ const NAV: Array<{ id: Page; label: string; icon: typeof Home }> = [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { page, setPage, theme, toggleTheme, usuario, db, logout, abrirVoz, toast, marcarNotificacionesLeidas, reiniciarDatos, mostrarToast } = useApp();
+  const { page, setPage, theme, toggleTheme, usuario, db, logout, abrirVoz, toast, marcarNotificacionesLeidas, reiniciarDatos, mostrarToast, nubeActiva, sincronizado, ultimaSincronizacion } = useApp();
   const [panel, setPanel] = useState<'notif' | 'user' | null>(null);
+
+  const etiquetaSync = !nubeActiva ? 'Solo este dispositivo'
+    : sincronizado === 'ok' ? `Sincronizado${ultimaSincronizacion ? ` · ${fmtAudit(ultimaSincronizacion)}` : ''}`
+      : sincronizado === 'sincronizando' ? 'Sincronizando…'
+        : sincronizado === 'error' ? 'Error de sincronización' : 'Sin conexión · datos guardados';
+  const IconoSync = !nubeActiva || sincronizado === 'offline' ? CloudOff : sincronizado === 'sincronizando' ? RefreshCw : Cloud;
 
   const notifs = db.notifications.filter((n) => !usuario || usuario.rol === 'admin' || !n.usuario_id || n.usuario_id === usuario.id);
   const sinLeer = notifs.filter((n) => !n.leida).length;
@@ -43,6 +49,13 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
 
           <div className="ml-auto flex items-center gap-1">
+            <span
+              title={etiquetaSync}
+              className="mr-1 hidden items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300 sm:flex"
+            >
+              <IconoSync size={13} className={sincronizado === 'sincronizando' ? 'animate-spin' : ''} />
+              <span className="max-w-[180px] truncate">{etiquetaSync}</span>
+            </span>
             <button
               onClick={() => setPage('cotizador')}
               aria-label="Convertidor de medidas"

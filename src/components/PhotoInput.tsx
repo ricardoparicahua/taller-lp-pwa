@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Camera, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { comprimirFoto } from '../lib/photos';
+import { subirRecibo } from '../lib/sync';
 
 export function PhotoInput({
   value,
@@ -20,7 +21,7 @@ export function PhotoInput({
     if (!file) return;
     setProcesando(true);
     try {
-      onChange(await comprimirFoto(file));
+      onChange(await subirRecibo(await comprimirFoto(file), label.includes('oleta') ? 'boleta' : 'foto'));
     } finally {
       setProcesando(false);
     }

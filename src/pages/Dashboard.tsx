@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Calculator, ChevronLeft, ChevronRight, CircleAlert, Megaphone, MessageCircle,
+  ArrowRight, Calculator, ChevronLeft, ChevronRight, CircleAlert, Lock, Megaphone, MessageCircle,
   PackagePlus, PauseCircle, Plus, Send, ShoppingCart, TrendingUp, Users, Wallet, Wrench,
 } from 'lucide-react';
 import { useApp, type Page } from '../store/AppContext';
-import { Badge, Button, Card, EmptyState, Input, SectionTitle, Stat, Textarea, AuditStamp, TruckEnCamino } from '../components/UI';
+import { Badge, Button, Card, EmptyState, Input, SectionTitle, Stat, Textarea, AuditStamp } from '../components/UI';
+import { EstadoLogisticoVisual } from '../components/EstadoLogisticoVisual';
+import { colorPedido, estadoPedido, etiquetaPedido, resumenPedido } from '../lib/logistics';
 import { deudasPorUsuario, liquidacionesPendientes, rentabilidad, rentabilidadPorMueble, userName } from '../lib/selectors';
 import { fmtAudit, nowISO } from '../lib/dates';
 import { formatMoney, formatNum } from '../lib/measures';
@@ -50,6 +52,8 @@ export function Dashboard() {
 
       <EventBanner deudasTotal={deudas.reduce((a, d) => a + d.total, 0)} saldo={saldo} />
 
+      <SeguimientoCompras />
+
       <section className="grid gap-3 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <SectionTitle title="Reporte de ganancia real" subtitle="Costo de producción vs. precio final" action={<Badge color="green"><TrendingUp size={12} /> En vivo</Badge>} />
@@ -93,6 +97,53 @@ export function Dashboard() {
   );
 }
 
+/** Tarjetas de seguimiento logístico con el estado real de cada pedido activo. */
+function SeguimientoCompras() {
+  const { db, usuario, setPage } = useApp();
+  const activos = db.purchase_orders.filter((p) => p.estado !== 'finalizado' && p.viaje_estado !== 'finalizado');
+  if (activos.length === 0) return null;
+
+  return (
+    <Card>
+      <SectionTitle
+        title="Seguimiento de compras"
+        subtitle="Carga por tienda y etapa final del viaje de cada pedido"
+        action={<Button size="sm" variant="secondary" onClick={() => setPage('compras')}>Abrir Compras</Button>}
+      />
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {activos.map((p) => {
+          const estado = estadoPedido(p);
+          const r = resumenPedido(p);
+          return (
+            <button
+              key={p.id}
+              onClick={() => setPage('compras')}
+              className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-wood-400 hover:bg-wood-50/40 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <EstadoLogisticoVisual estado={estado} size={19} className="text-sky-600 dark:text-sky-400" />
+                <Badge color={colorPedido(p)}>{etiquetaPedido(p)}</Badge>
+              </div>
+              <p className="mt-2 text-sm font-extrabold">{userName(db, p.solicitante_id)}</p>
+              {!p.buyerId ? (
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-300">Sin comprador · puedes aceptarlo en Compras</p>
+              ) : p.buyerId === usuario?.id ? (
+                <p className="mt-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">En gestión por ti</p>
+              ) : (
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300"><Lock size={11} /> En gestión por {p.buyerName ?? userName(db, p.buyerId)} (Solo seguimiento)</p>
+              )}
+              <p className="mt-1 text-[11px] text-slate-500">
+                Pendientes {r.pendientes} · En camino {r.enCamino} · Cargando {r.cargando} · Cargados {r.cargados}
+              </p>
+              <p className="mt-1 truncate text-[11px] text-slate-500">Tiendas: {r.tiendas.join(', ')}</p>
+            </button>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 interface BannerSlide {
   id: string;
   eyebrow: string;
@@ -123,7 +174,22 @@ function EventBanner({ deudasTotal, saldo }: { deudasTotal: number; saldo: numbe
 
   const slides = useMemo<BannerSlide[]>(() => {
     const lista: BannerSlide[] = [];
-    const pedidos = db.purchase_orders.filter((p) => p.estado === 'pendiente' || p.estado === 'en_camino');
+    const pedidos = db.purchase_orders.filter((p) => p.estado !== 'finalizado' && p.viaje_estado !== 'finalizado');
+    const estadosPedidos = pedidos.map(estadoPedido);
+    const iconoTracking = estadosPedidos.includes('descargando')
+      ? 'descargando'
+      : estadosPedidos.includes('en_retorno')
+        ? 'en_retorno'
+        : estadosPedidos.includes('cargando')
+          ? 'cargando'
+          : 'en_camino';
+    const tituloTracking = iconoTracking === 'en_retorno'
+      ? 'Pedidos en retorno al taller'
+      : iconoTracking === 'descargando'
+        ? 'Descargando en el taller'
+        : 'Pedidos en camino';
+    const cargados = pedidos.reduce((a, p) => a + resumenPedido(p).cargados, 0);
+    const pendientesMateriales = pedidos.reduce((a, p) => a + resumenPedido(p).pendientes, 0);
     const herramientas = db.tools_inventory.filter((t) => t.estado !== 'taller');
     const ultimo = db.workshop_feed[0];
 
@@ -138,10 +204,10 @@ function EventBanner({ deudasTotal, saldo }: { deudasTotal: number; saldo: numbe
     }
     if (pedidos.length > 0) {
       lista.push({
-        id: 'pedidos', eyebrow: 'Evento de compras', titulo: 'Pedidos en camino',
-        descripcion: pedidos.slice(0, 2).map((p) => `${p.items.length} ítems · ${userName(db, p.comprador_id)}`).join('  ·  '),
+        id: 'pedidos', eyebrow: 'Evento de compras', titulo: tituloTracking,
+        descripcion: `${pedidos.slice(0, 2).map((p) => `${p.items.length} ítems · ${p.buyerName ?? userName(db, p.buyerId ?? p.comprador_id)}`).join('  ·  ')} · ${cargados} cargados, ${pendientesMateriales} pendientes`,
         valor: String(pedidos.length), valorLabel: 'pedidos activos',
-        icono: <TruckEnCamino size={20} />, color: 'sky', badge: 'Compras',
+        icono: <EstadoLogisticoVisual estado={iconoTracking} size={20} />, color: 'sky', badge: 'Compras',
         pagina: 'compras', fecha: pedidos[0].fecha_programada_compra,
       });
     }

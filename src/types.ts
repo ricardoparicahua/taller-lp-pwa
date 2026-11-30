@@ -74,6 +74,9 @@ export interface Quote {
 
 export type PurchaseItemEstado = 'pendiente' | 'comprado';
 
+/** Etapas logísticas de un material dentro de un pedido. */
+export type SeguimientoEstado = 'pendiente' | 'en_camino' | 'cargando' | 'cargado' | 'descargado';
+
 export interface PurchaseItem {
   id: string;
   nombre: string;
@@ -86,6 +89,19 @@ export interface PurchaseItem {
   created_at: string;
   /** Instrucciones de rip/resaw cuando el ítem se compra como cuartón. */
   instrucciones?: string;
+  /** Tienda donde se compra este material; permite agrupar la carga. */
+  tienda?: string;
+  /** Etapa visual del seguimiento (independiente de la cantidad comprada). */
+  seguimiento?: SeguimientoEstado;
+  /** Foto de la boleta de esa tienda. */
+  boleta_url?: string;
+  cargado_en?: string;
+  entregado?: boolean;
+  entregado_en?: string;
+  /** Confirmación del solicitante una vez descargado el material. */
+  receiptConfirmed?: boolean;
+  receiptConfirmedAt?: string;
+  inventoryItemId?: string;
 }
 
 export interface PurchaseIncident {
@@ -107,6 +123,9 @@ export interface Boleta {
 
 export type PurchaseEstado = 'pendiente' | 'en_camino' | 'finalizado' | 'parcial';
 
+/** Etapas finales del viaje, posteriores a dejar la carga lista en la tienda. */
+export type ViajeEstado = 'comprando' | 'en_retorno' | 'descargando' | 'finalizado';
+
 export interface PurchaseOrder {
   id: string;
   solicitante_id: string;
@@ -120,6 +139,17 @@ export interface PurchaseOrder {
   created_at: string;
   updated_at: string;
   notas?: string;
+  viaje_estado?: ViajeEstado;
+  retorno_manual?: boolean;
+  retorno_iniciado_at?: string;
+  descarga_iniciada_at?: string;
+  finalizado_at?: string;
+  /** Comprador que aceptó el pedido: solo él edita estados y ruta. */
+  buyerId?: string;
+  buyerName?: string;
+  acceptedAt?: string;
+  /** Solicitante autorizado a confirmar recepción en su inventario. */
+  requesterId?: string;
 }
 
 export interface CashHistoryEntry {

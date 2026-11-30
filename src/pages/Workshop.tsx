@@ -6,6 +6,7 @@ import { PhotoInput } from '../components/PhotoInput';
 import { uid } from '../lib/id';
 import { nowISO, toLocalInput } from '../lib/dates';
 import { userName } from '../lib/selectors';
+import { useRealtime } from '../lib/useRealtime';
 import type { PersonalItem, Tool, ToolEstado } from '../types';
 
 const ESTADO_TOOL: Record<ToolEstado, { label: string; color: 'green' | 'blue' | 'amber' | 'red' }> = {
@@ -84,7 +85,7 @@ function Herramientas() {
       t.fallas.push({ id: uid('tf'), descripcion: descripcionFalla, fecha_hora: nowISO(), usuario_id: usuario?.id ?? 'u_admin', orden_repuesto_id: ordenId });
       t.updated_at = nowISO();
       draft.purchase_orders.unshift({
-        id: ordenId, solicitante_id: usuario?.id ?? 'u_admin', comprador_id: usuario?.id ?? 'u_admin',
+        id: ordenId, solicitante_id: usuario?.id ?? 'u_admin', comprador_id: usuario?.id ?? 'u_admin', requesterId: usuario?.id ?? 'u_admin',
         fecha_programada_compra: nowISO(), estado: 'pendiente',
         items: [{ id: uid('pi'), nombre: `Repuesto para ${t.nombre}`, cantidad: 1, cantidad_comprada: 0, unidad: 'unidad', costo_unitario: 0, estado: 'pendiente', solicitado_por: usuario?.id ?? 'u_admin', created_at: nowISO() }],
         incidentes: [], boletas: [], created_at: nowISO(), updated_at: nowISO(), notas: 'Pedido de repuesto generado desde reporte de falla',
@@ -169,6 +170,7 @@ function Herramientas() {
 }
 
 function InventarioPersonal() {
+  useRealtime('Inventario personal: recepciones y fotos');
   const { db, usuario, update, notify, mostrarToast, abrirVoz } = useApp();
   const [owner, setOwner] = useState(usuario?.id ?? 'u_admin');
   const [editando, setEditando] = useState<PersonalItem | null>(null);

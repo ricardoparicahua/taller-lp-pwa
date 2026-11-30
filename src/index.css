@@ -121,3 +121,62 @@
 .splash-logo { animation: splash-zoom 1.6s cubic-bezier(.2,.8,.2,1) both; }
 .splash-brillo { animation: splash-brillo 1.4s ease-out both; }
 .splash-impacto { animation: splash-impacto .9s ease-out .65s both; transform-origin: 88% 88%; }
+
+/* Iconos recortados de estados-grid.jpg: animación limpia por etapa logística. */
+.estado-visual { position: relative; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; line-height: 0; }
+.estado-visual-img { display: block; max-width: none; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(15,23,42,.18)); }
+.estado-visual-check {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: white;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.9);
+}
+
+@keyframes estado-marcha {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25%      { transform: translate3d(1px, -2px, 0); }
+  50%      { transform: translate3d(3px, 0, 0); }
+  75%      { transform: translate3d(1px, 1px, 0); }
+}
+@keyframes estado-retorno {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25%      { transform: translate3d(-2px, -2px, 0); }
+  50%      { transform: translate3d(-4px, 0, 0); }
+  75%      { transform: translate3d(-2px, 1px, 0); }
+}
+@keyframes estado-balanceo {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+@keyframes estado-confirma {
+  0%   { transform: scale(.78); }
+  55%  { transform: scale(1.12); }
+  78%  { transform: scale(.96); }
+  100% { transform: scale(1); }
+}
+
+/* 1 · Pendiente: quieto. */
+.estado-pendiente .estado-visual-img { animation: none; }
+/* 2 · En camino: vibración rápida y avance leve a la derecha. */
+.estado-en_camino .estado-visual-img, .estado-comprando .estado-visual-img { animation: estado-marcha .42s linear infinite; }
+/* 3 y 6 · Carga/descarga: balanceo de suspensión. */
+.estado-cargando .estado-visual-img, .estado-descargando .estado-visual-img { animation: estado-balanceo 1.1s ease-in-out infinite; }
+/* 4 · Carga lista: bounce de confirmación al cerrar puertas. */
+.estado-cargado .estado-visual-img { animation: estado-confirma .6s cubic-bezier(.2,.9,.3,1.3) both; }
+/* 5 · Retorno: misma marcha avanzando hacia la izquierda. */
+.estado-en_retorno .estado-visual-img { animation: estado-retorno .42s linear infinite; }
+.estado-descargado .estado-visual-img, .estado-finalizado .estado-visual-img { animation: estado-confirma .6s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .estado-visual-img, .camion-ruta, .camion-estela, .camion-linea { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

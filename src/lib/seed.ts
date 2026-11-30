@@ -105,12 +105,12 @@ export function seedDatabase(): Database {
 
   const purchaseOrders: PurchaseOrder[] = [
     {
-      id: 'po_1', solicitante_id: 'u_juan', comprador_id: 'u_admin',
-      fecha_programada_compra: daysFromNow(0, 14, 0), estado: 'parcial',
+      id: 'po_1', solicitante_id: 'u_juan', comprador_id: 'u_admin', requesterId: 'u_juan',
+      fecha_programada_compra: daysFromNow(0, 14, 0), estado: 'parcial', viaje_estado: 'comprando',
       origen_voz_texto: 'Pedir 5 planchas de melamina blanca de 18 milímetros y 2 cajas de tornillos',
       items: [
-        { id: 'pi_1', nombre: 'Melamina blanca 18 mm', cantidad: 5, cantidad_comprada: 3, unidad: 'plancha', costo_unitario: 92, estado: 'comprado', solicitado_por: 'u_juan', created_at: hoursAgo(26) },
-        { id: 'pi_2', nombre: 'Tornillos 1½"', cantidad: 2, cantidad_comprada: 0, unidad: 'caja', costo_unitario: 21, estado: 'pendiente', solicitado_por: 'u_juan', created_at: hoursAgo(26) },
+        { id: 'pi_1', nombre: 'Melamina blanca 18 mm', cantidad: 5, cantidad_comprada: 3, unidad: 'plancha', costo_unitario: 92, estado: 'comprado', seguimiento: 'cargado', tienda: 'Sodimac', cargado_en: hoursAgo(3), solicitado_por: 'u_juan', created_at: hoursAgo(26) },
+        { id: 'pi_2', nombre: 'Tornillos 1½"', cantidad: 2, cantidad_comprada: 0, unidad: 'caja', costo_unitario: 21, estado: 'pendiente', seguimiento: 'en_camino', tienda: 'Sodimac', solicitado_por: 'u_juan', created_at: hoursAgo(26) },
       ],
       incidentes: [{
         id: 'inc_1', tipo: 'Subió de precio', nota: 'La melamina subió de S/ 89 a S/ 92 en Sodimac. Se compraron solo 3.',
@@ -120,18 +120,18 @@ export function seedDatabase(): Database {
       created_at: hoursAgo(26), updated_at: hoursAgo(3), notas: 'Materiales para las 5 mesas del señor Pérez',
     },
     {
-      id: 'po_2', solicitante_id: 'u_carlos', comprador_id: 'u_luis',
-      fecha_programada_compra: daysFromNow(1, 9, 30), estado: 'en_camino',
+      id: 'po_2', solicitante_id: 'u_carlos', comprador_id: 'u_luis', requesterId: 'u_carlos', buyerId: 'u_luis', buyerName: 'Luis Huamán', acceptedAt: hoursAgo(13),
+      fecha_programada_compra: daysFromNow(1, 9, 30), estado: 'en_camino', viaje_estado: 'comprando',
       items: [
-        { id: 'pi_3', nombre: 'Barniz mate', cantidad: 3, cantidad_comprada: 0, unidad: 'galón', costo_unitario: 50, estado: 'pendiente', solicitado_por: 'u_carlos', created_at: hoursAgo(14) },
-        { id: 'pi_4', nombre: 'Bisagras cangrejo', cantidad: 8, cantidad_comprada: 0, unidad: 'par', costo_unitario: 9, estado: 'pendiente', solicitado_por: 'u_carlos', created_at: hoursAgo(14) },
+        { id: 'pi_3', nombre: 'Barniz mate', cantidad: 3, cantidad_comprada: 0, unidad: 'galón', costo_unitario: 50, estado: 'pendiente', seguimiento: 'en_camino', tienda: 'Promart', solicitado_por: 'u_carlos', created_at: hoursAgo(14) },
+        { id: 'pi_4', nombre: 'Bisagras cangrejo', cantidad: 8, cantidad_comprada: 0, unidad: 'par', costo_unitario: 9, estado: 'pendiente', seguimiento: 'pendiente', tienda: 'Ferretería Central', solicitado_por: 'u_carlos', created_at: hoursAgo(14) },
       ],
       incidentes: [], boletas: [], created_at: hoursAgo(14), updated_at: hoursAgo(2),
     },
     {
-      id: 'po_3', solicitante_id: 'u_maria', comprador_id: 'u_admin',
-      fecha_programada_compra: daysFromNow(-2, 10, 0), estado: 'finalizado',
-      items: [{ id: 'pi_5', nombre: 'Correderas 30 cm', cantidad: 6, cantidad_comprada: 6, unidad: 'par', costo_unitario: 15, estado: 'comprado', solicitado_por: 'u_maria', created_at: hoursAgo(72) }],
+      id: 'po_3', solicitante_id: 'u_maria', comprador_id: 'u_admin', requesterId: 'u_maria', buyerId: 'u_admin', buyerName: 'Don Raúl — Dueño', acceptedAt: hoursAgo(70),
+      fecha_programada_compra: daysFromNow(-2, 10, 0), estado: 'finalizado', viaje_estado: 'finalizado',
+      items: [{ id: 'pi_5', nombre: 'Correderas 30 cm', cantidad: 6, cantidad_comprada: 6, unidad: 'par', costo_unitario: 15, estado: 'comprado', seguimiento: 'descargado', entregado: true, entregado_en: hoursAgo(46), tienda: 'Sodimac', solicitado_por: 'u_maria', created_at: hoursAgo(72) }],
       incidentes: [], boletas: [{ id: 'bol_2', url: '', monto: 90, fecha_hora: hoursAgo(46), usuario_id: 'u_admin' }],
       created_at: hoursAgo(72), updated_at: hoursAgo(46),
     },

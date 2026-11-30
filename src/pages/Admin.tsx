@@ -10,7 +10,7 @@ import type { User } from '../types';
 const COLORES = ['#b45309', '#0ea5e9', '#16a34a', '#8b5cf6', '#ec4899', '#f97316', '#14b8a6', '#eab308', '#ef4444', '#6366f1'];
 
 export function Admin() {
-  const { db, usuario, update, mostrarToast, adapter, theme, reiniciarDatos } = useApp();
+  const { db, usuario, update, mostrarToast, adapter, theme, reiniciarDatos, nubeActiva, sincronizado, ultimaSincronizacion } = useApp();
   const [editando, setEditando] = useState<User | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [form, setForm] = useState({ nombre: '', email: '', pin: '', rol: 'operario' as User['rol'], etiqueta_color: COLORES[1], tema_preferido: 'light' as User['tema_preferido'], activo: true });
@@ -84,8 +84,11 @@ export function Admin() {
         <Card>
           <SectionTitle title="Arquitectura de datos" action={<Database size={19} className="text-wood-600" />} />
           <p className="text-sm text-slate-600 dark:text-slate-300">{adapter.descripcion}</p>
-          <p className="mt-2 text-xs text-slate-500">La aplicación funciona sin conexión. Para conectar Firebase o Supabase, configura las variables de entorno indicadas en el README y cambia <b>VITE_STORAGE_PROVIDER</b>. Los datos locales se sincronizan automáticamente cuando hay conexión.</p>
-          <div className="mt-3 flex flex-wrap gap-2"><Badge color="green"><Cpu size={12} /> Offline-first</Badge><Badge color="blue"><Smartphone size={12} /> PWA instalable</Badge><Badge color="amber">Espera de nube lista</Badge></div>
+          <p className="mt-2 text-xs text-slate-500">Los datos se guardan primero en este dispositivo (IndexedDB + copia localStorage) y se sincronizan con Supabase en cuanto hay conexión. Las fotos de boletas se suben al bucket público <b>recibos</b>.</p>
+          <p className="mt-2 text-xs font-bold text-wood-700 dark:text-wood-300">
+            {nubeActiva ? `Supabase activo · ${sincronizado}${ultimaSincronizacion ? ` · ${ultimaSincronizacion.slice(11, 19)} UTC` : ''}` : 'Supabase configurado · esperando inicio de sesión'}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2"><Badge color="green"><Cpu size={12} /> Offline-first</Badge><Badge color="blue"><Smartphone size={12} /> PWA instalable</Badge><Badge color="amber">{nubeActiva ? 'Supabase conectado' : 'Cuenta local'}</Badge></div>
         </Card>
         <Card>
           <SectionTitle title="Acceso y roles" action={<UserCog size={19} className="text-wood-600" />} />
