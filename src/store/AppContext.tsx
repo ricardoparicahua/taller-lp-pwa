@@ -379,7 +379,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!nubeActiva) return;
     establecerUsuarioActual(usuario?.id ?? null);
     const desconectar = suscribirCambios((remoto) => {
-      if (!remoto.updated_at || remoto.updated_at <= dbRef.current.updated_at) return;
+      if (!remoto.updated_at || remoto.updated_at < dbRef.current.updated_at) return;
+      if (remoto.updated_at === dbRef.current.updated_at) return;
       aplicarRemoto(remoto);
     });
     return desconectar;

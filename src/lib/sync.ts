@@ -332,27 +332,43 @@ export function establecerUsuarioActual(id: string | null) {
   usuarioActualId = id;
 }
 
+function asegurarCanalRealtime() {
+  if (!supabase || canal) return;
+  canal = supabase
+    .channel('taller-lp-compras-inventario')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'sync_state', filter: `id=eq.${SYNC_ID}` }, async (payload) => {
+      const nuevo = (payload.new as { data?: unknown; updated_by?: string; updated_at?: string } | null);
+      if (!nuevo?.data || nuevo.updated_by === usuarioActualId) return;
+      const remoto = nuevo.data as Database;
+      if (!Array.isArray(remoto.purchase_orders)) return;
+      suscriptores.forEach((cb) => cb(remoto));
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_orders' }, () => {
+      void descargarEstado().then((db) => { if (db) suscriptores.forEach((cb) => cb(db)); });
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_order_items' }, () => {
+      void descargarEstado().then((db) => { if (db) suscriptores.forEach((cb) => cb(db)); });
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => {
+      void descargarEstado().then((db) => { if (db) suscriptores.forEach((cb) => cb(db)); });
+    })
+    .subscribe((status) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('[Realtime] canal con problema:', status);
+      }
+    });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    if (suscriptores.size > 0) asegurarCanalRealtime();
+  });
+}
+
 /** Canal único compartido por Compras e Inventario (y el proveedor global). */
 export function suscribirCambios(callback: (db: Database) => void): () => void {
   suscriptores.add(callback);
-  if (supabase && !canal && hayConexion()) {
-    canal = supabase
-      .channel('taller-lp-compras-inventario')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sync_state', filter: `id=eq.${SYNC_ID}` }, async (payload) => {
-        const nuevo = (payload.new as { data?: unknown; updated_by?: string; updated_at?: string } | null);
-        if (!nuevo?.data || nuevo.updated_by === usuarioActualId) return;
-        const remoto = nuevo.data as Database;
-        if (!Array.isArray(remoto.purchase_orders)) return;
-        suscriptores.forEach((cb) => cb(remoto));
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_order_items' }, () => {
-        void descargarEstado().then((db) => { if (db) suscriptores.forEach((cb) => cb(db)); });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => {
-        void descargarEstado().then((db) => { if (db) suscriptores.forEach((cb) => cb(db)); });
-      })
-      .subscribe();
-  }
+  asegurarCanalRealtime();
   return () => {
     suscriptores.delete(callback);
     if (suscriptores.size === 0 && canal) {
