@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    min-height: 100vh;
+  }
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full bg-slate-300 dark:bg-slate-700; }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card dark:border-slate-700/70 dark:bg-slate-900;
+  }
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-wood-600 text-white shadow-sm hover:bg-wood-700 dark:bg-wood-500 dark:text-slate-950 dark:hover:bg-wood-400;
+  }
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+  .input {
+    @apply min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-wood-500 focus:ring-2 focus:ring-wood-500/25 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+@keyframes sube {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-sube { animation: sube .22s ease-out both; }
+
+@keyframes pulso-mic {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.5); }
+  50% { box-shadow: 0 0 0 12px rgba(245,158,11,0); }
+}
+.mic-pulso { animation: pulso-mic 1.8s infinite; }
+
+@keyframes martillazo {
+  0%, 18% { transform: rotate(-38deg) translateY(0); }
+  55% { transform: rotate(16deg) translate(5px, 9px); }
+  68% { transform: rotate(13deg) translate(4px, 7px); }
+  100% { transform: rotate(-38deg) translateY(0); }
+}
+.animate-hammer {
+  transform-box: fill-box;
+  transform-origin: 88% 92%;
+  animation: martillazo .9s cubic-bezier(.36,.07,.19,.97) infinite;
+}
+
+@keyframes impacto {
+  0%, 52% { opacity: 0; transform: scale(.4); transform-origin: 99px 70px; }
+  62% { opacity: 1; transform: scale(1); transform-origin: 99px 70px; }
+  100% { opacity: 0; transform: scale(1.7); transform-origin: 99px 70px; }
+}
+.animate-impact { animation: impacto .9s ease-out infinite; }
+
+/* Pedidos en ruta: avance continuo con vibración de suspensión y estela sutil. */
+@keyframes camion-avance {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25%  { transform: translate3d(3px, -1px, 0) rotate(-1deg); }
+  50%  { transform: translate3d(7px, 0, 0) rotate(0deg); }
+  75%  { transform: translate3d(3px, 1px, 0) rotate(1deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+@keyframes camion-lineas {
+  0%, 100% { opacity: .15; transform: scaleX(.5); transform-origin: right center; }
+  55% { opacity: .9; transform: scaleX(1); transform-origin: right center; }
+}
+.camion-ruta { display: inline-flex; animation: camion-avance 1.15s ease-in-out infinite; will-change: transform; }
+.camion-estela { animation: camion-lineas 1.15s ease-in-out infinite; }
+.camion-linea:nth-child(2) { animation: camion-lineas 1.15s ease-in-out .18s infinite; }
+
+/* Splash de apertura: zoom del escudo, destello dorado e impacto del martillo. */
+@keyframes splash-zoom {
+  0% { transform: scale(.68); opacity: 0; }
+  45% { transform: scale(1.07); opacity: 1; }
+  72% { transform: scale(.99); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes splash-brillo {
+  0%, 100% { opacity: 0; transform: scale(.75) rotate(0deg); }
+  48% { opacity: .95; transform: scale(1.3) rotate(28deg); }
+  70% { opacity: .25; transform: scale(1.5) rotate(48deg); }
+}
+@keyframes splash-impacto {
+  0%, 62% { opacity: 0; transform: scale(.35); }
+  72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+.splash-logo { animation: splash-zoom 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.splash-brillo { animation: splash-brillo 1.4s ease-out both; }
+.splash-impacto { animation: splash-impacto .9s ease-out .65s both; transform-origin: 88% 88%; }
